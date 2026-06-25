@@ -4,175 +4,220 @@
         xmlns:ui="http://schemas.modernwpf.com/2019"
         ui:WindowHelper.UseModernWindowStyle="True"
         Title="TaskbarTidy"
-        Width="620"
-        Height="520"
-        MinWidth="560"
-        MinHeight="480"
+        Width="700"
+        Height="540"
+        MinWidth="620"
+        MinHeight="500"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource ApplicationPageBackgroundThemeBrush}">
     <Window.Resources>
-        <Style x:Key="HeaderTextBlockStyle"
-               TargetType="TextBlock">
-            <Setter Property="FontSize" Value="28" />
+        <SolidColorBrush x:Key="TaskbarTidyAccentBrush" Color="#4F8CFF" />
+        <SolidColorBrush x:Key="TaskbarTidyAccentHoverBrush" Color="#6EA1FF" />
+        <SolidColorBrush x:Key="TaskbarTidySuccessBrush" Color="#2BAE66" />
+        <SolidColorBrush x:Key="TaskbarTidySwitchOffBrush" Color="#4A4A4A" />
+        <SolidColorBrush x:Key="TaskbarTidySwitchThumbBrush" Color="#F7F7F7" />
+
+        <Style x:Key="PageTitleTextBlockStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="30" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-        <Style x:Key="SectionTitleTextBlockStyle"
-               TargetType="TextBlock">
-            <Setter Property="FontSize" Value="16" />
+
+        <Style x:Key="SectionTitleTextBlockStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="17" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-        <Style x:Key="SectionBodyTextBlockStyle"
-               TargetType="TextBlock">
+
+        <Style x:Key="BodyTextBlockStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
+
+        <Style x:Key="CaptionTextBlockStyle" TargetType="TextBlock" BasedOn="{StaticResource BodyTextBlockStyle}">
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+
+        <Style x:Key="PanelBorderStyle" TargetType="Border">
+            <Setter Property="Padding" Value="20" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+
+        <Style x:Key="SecondaryButtonStyle" TargetType="Button">
+            <Setter Property="MinHeight" Value="42" />
+            <Setter Property="Padding" Value="18,9" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="DangerButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="Background" Value="#B33A3A" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+
+        <Style x:Key="ToggleSwitchButtonStyle" TargetType="{x:Type ToggleButton}">
+            <Setter Property="Width" Value="78" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Focusable" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type ToggleButton}">
+                        <Grid Width="{TemplateBinding Width}"
+                              Height="{TemplateBinding Height}">
+                            <Border x:Name="SwitchTrack"
+                                    CornerRadius="20"
+                                    Background="{StaticResource TaskbarTidySwitchOffBrush}"
+                                    BorderBrush="#8A8A8A"
+                                    BorderThickness="1.5" />
+                            <Ellipse x:Name="SwitchThumb"
+                                     Width="30"
+                                     Height="30"
+                                     Margin="5"
+                                     HorizontalAlignment="Left"
+                                     Fill="{StaticResource TaskbarTidySwitchThumbBrush}" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="{StaticResource TaskbarTidyAccentHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="{StaticResource TaskbarTidyAccentHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="SwitchTrack" Property="Background" Value="{StaticResource TaskbarTidyAccentBrush}" />
+                                <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="{StaticResource TaskbarTidyAccentBrush}" />
+                                <Setter TargetName="SwitchThumb" Property="HorizontalAlignment" Value="Right" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.55" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <Grid>
-        <ScrollViewer
-                      VerticalScrollBarVisibility="Auto">
-            <Grid Margin="28,8,28,28">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Grid Margin="30,18,30,30">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="18" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="14" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="16" />
+                    <RowDefinition Height="14" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <StackPanel Grid.Row="0">
-                    <TextBlock Text="Workspace tidy"
-                               Style="{StaticResource HeaderTextBlockStyle}" />
-                    <TextBlock Text="タスクバー設定と開いている通常アプリを、必要なときだけまとめて整理します。"
-                               Margin="0,6,0,0"
-                               Style="{StaticResource SectionBodyTextBlockStyle}" />
-                </StackPanel>
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Workspace Tidy"
+                                   Style="{StaticResource PageTitleTextBlockStyle}" />
+                        <TextBlock Text="タスクバーと通常アプリを、必要なときだけ静かに整えます。"
+                                   Margin="0,6,0,0"
+                                   Style="{StaticResource BodyTextBlockStyle}" />
+                    </StackPanel>
+
+                    <Button Grid.Column="1"
+                            MinWidth="116"
+                            MinHeight="38"
+                            Padding="14,8"
+                            VerticalAlignment="Top"
+                            Content="再読み込み"
+                            Click="RefreshTaskbarState_Click" />
+                </Grid>
 
                 <Border Grid.Row="2"
-                        Padding="20"
-                        BorderThickness="1"
-                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="8">
+                        Style="{StaticResource PanelBorderStyle}">
                     <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="18" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <StackPanel Grid.Row="0" Grid.Column="0">
-                            <TextBlock Text="タスクバー"
+                        <StackPanel Grid.Column="0"
+                                    VerticalAlignment="Center">
+                            <TextBlock Text="タスクバー自動非表示"
                                        Style="{StaticResource SectionTitleTextBlockStyle}" />
                             <TextBlock Text="{Binding TaskbarStateText}"
-                                       Margin="0,5,0,0"
-                                       Style="{StaticResource SectionBodyTextBlockStyle}" />
+                                       Margin="0,5,22,0"
+                                       Style="{StaticResource BodyTextBlockStyle}" />
                         </StackPanel>
 
-                        <Button Grid.Row="0"
-                                Grid.Column="1"
-                                MinWidth="108"
-                                MinHeight="40"
-                                Padding="16,8"
-                                HorizontalContentAlignment="Center"
-                                Content="状態更新"
-                                Click="RefreshTaskbarState_Click" />
+                        <StackPanel Grid.Column="1"
+                                    MinWidth="174"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center">
+                            <ToggleButton Style="{StaticResource ToggleSwitchButtonStyle}"
+                                          IsChecked="{Binding IsTaskbarAutoHideEnabled, Mode=OneWay}"
+                                          Click="TaskbarAutoHideToggle_Click" />
 
-                        <Grid Grid.Row="2" Grid.ColumnSpan="2">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Button Grid.Column="0"
-                                    MinHeight="40"
-                                    Padding="16,8"
-                                    HorizontalContentAlignment="Center"
-                                    Content="自動非表示を ON"
-                                    Click="TurnAutoHideOn_Click" />
-                            <Button Grid.Column="2"
-                                    MinHeight="40"
-                                    Padding="16,8"
-                                    HorizontalContentAlignment="Center"
-                                    Content="自動非表示を OFF"
-                                    Click="TurnAutoHideOff_Click" />
-                        </Grid>
+                            <StackPanel Margin="14,0,0,0"
+                                        VerticalAlignment="Center">
+                                <TextBlock Text="{Binding TaskbarAutoHideLabel}"
+                                           FontSize="20"
+                                           FontWeight="SemiBold" />
+                                <TextBlock Text="Auto hide"
+                                           Style="{StaticResource CaptionTextBlockStyle}" />
+                            </StackPanel>
+                        </StackPanel>
                     </Grid>
                 </Border>
 
                 <Border Grid.Row="4"
-                        Padding="20"
-                        BorderThickness="1"
-                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="8">
-                    <StackPanel>
-                        <TextBlock Text="ウィンドウ整理"
-                                   Style="{StaticResource SectionTitleTextBlockStyle}" />
-                        <TextBlock Text="強制終了せず、通常アプリウィンドウに WM_CLOSE だけを送ります。"
-                                   Margin="0,5,0,16"
-                                   Style="{StaticResource SectionBodyTextBlockStyle}" />
+                        Style="{StaticResource PanelBorderStyle}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="18" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="14" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Row="0">
+                            <TextBlock Text="ウィンドウ整理"
+                                       Style="{StaticResource SectionTitleTextBlockStyle}" />
+                            <TextBlock Text="強制終了はせず、タスクバーの通常アプリウィンドウに WM_CLOSE だけを送ります。"
+                                       Margin="0,5,0,0"
+                                       Style="{StaticResource BodyTextBlockStyle}" />
+                        </StackPanel>
 
-                            <Button Grid.Column="0"
-                                    MinHeight="40"
-                                    Padding="16,8"
-                                    HorizontalContentAlignment="Center"
-                                    Content="通常アプリを閉じる"
-                                    IsEnabled="{Binding IsCloseActionAvailable}"
+                        <Grid Grid.Row="2">
+                            <Button Style="{StaticResource SecondaryButtonStyle}"
+                                    Content="タスクバーのアプリを閉じる"
+                                    Visibility="{Binding CloseButtonVisibility}"
                                     Click="CloseWindows_Click" />
-                            <Button Grid.Column="2"
-                                    MinHeight="40"
-                                    Padding="16,8"
-                                    HorizontalContentAlignment="Center"
-                                    Content="ワンクリック整理"
-                                    IsEnabled="{Binding IsCloseActionAvailable}"
-                                    Click="TidyNow_Click" />
-                        </Grid>
-
-                        <Grid Margin="0,16,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="12" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-
-                            <Border Grid.Column="0"
-                                    MinHeight="36"
-                                    Padding="12,8"
-                                    Background="{DynamicResource ControlFillColorDefaultBrush}"
-                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="6">
-                                <TextBlock Text="{Binding PendingText}"
-                                           VerticalAlignment="Center"
-                                           Style="{StaticResource SectionBodyTextBlockStyle}" />
-                            </Border>
-                            <Button Grid.Column="2"
-                                    MinWidth="96"
-                                    MinHeight="40"
-                                    Padding="16,8"
-                                    HorizontalContentAlignment="Center"
+                            <Button Style="{StaticResource DangerButtonStyle}"
                                     Content="キャンセル"
                                     Visibility="{Binding CancelButtonVisibility}"
                                     Click="CancelPending_Click" />
                         </Grid>
-                    </StackPanel>
+
+                        <Border Grid.Row="4"
+                                MinHeight="40"
+                                Padding="12,8"
+                                Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6">
+                            <TextBlock Text="{Binding PendingText}"
+                                       VerticalAlignment="Center"
+                                       Style="{StaticResource BodyTextBlockStyle}" />
+                        </Border>
+                    </Grid>
                 </Border>
 
                 <Border Grid.Row="6"
@@ -181,8 +226,21 @@
                         BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                         Background="{DynamicResource ControlFillColorDefaultBrush}"
                         CornerRadius="8">
-                    <TextBlock Text="{Binding OperationText}"
-                               Style="{StaticResource SectionBodyTextBlockStyle}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Ellipse Grid.Column="0"
+                                 Width="8"
+                                 Height="8"
+                                 VerticalAlignment="Center"
+                                 Fill="{StaticResource TaskbarTidySuccessBrush}" />
+                        <TextBlock Grid.Column="2"
+                                   Text="{Binding OperationText}"
+                                   Style="{StaticResource BodyTextBlockStyle}" />
+                    </Grid>
                 </Border>
             </Grid>
         </ScrollViewer>

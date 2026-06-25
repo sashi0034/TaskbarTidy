@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using TaskbarTidy.Native;
@@ -15,9 +16,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private Stopwatch? _pendingStopwatch;
     private nint _ownWindowHandle;
     private string _taskbarStateText = "状態を取得しています...";
+    private string _taskbarAutoHideLabel = "確認中";
     private string _operationText = "準備完了";
     private string _pendingText = "Close 操作は 2.0 秒後に実行されます。";
-    private bool _isCloseActionAvailable = true;
+    private bool _isTaskbarAutoHideEnabled;
+    private Visibility _closeButtonVisibility = Visibility.Visible;
     private Visibility _cancelButtonVisibility = Visibility.Collapsed;
 
     public MainWindow()
@@ -48,6 +51,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         private set => SetField(ref _taskbarStateText, value);
     }
 
+    public string TaskbarAutoHideLabel
+    {
+        get => _taskbarAutoHideLabel;
+        private set => SetField(ref _taskbarAutoHideLabel, value);
+    }
+
+    public bool IsTaskbarAutoHideEnabled
+    {
+        get => _isTaskbarAutoHideEnabled;
+        private set => SetField(ref _isTaskbarAutoHideEnabled, value);
+    }
+
     public string OperationText
     {
         get => _operationText;
@@ -60,10 +75,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         private set => SetField(ref _pendingText, value);
     }
 
-    public bool IsCloseActionAvailable
+    public Visibility CloseButtonVisibility
     {
-        get => _isCloseActionAvailable;
-        private set => SetField(ref _isCloseActionAvailable, value);
+        get => _closeButtonVisibility;
+        private set => SetField(ref _closeButtonVisibility, value);
     }
 
     public Visibility CancelButtonVisibility
@@ -74,24 +89,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void RefreshTaskbarState_Click(object sender, RoutedEventArgs e) => RefreshTaskbarState();
 
-    private void TurnAutoHideOn_Click(object sender, RoutedEventArgs e)
+    private void TaskbarAutoHideToggle_Click(object sender, RoutedEventArgs e)
     {
-        SetTaskbarAutoHide(true);
-    }
+        if (sender is not ToggleButton toggle)
+        {
+            return;
+        }
 
-    private void TurnAutoHideOff_Click(object sender, RoutedEventArgs e)
-    {
-        SetTaskbarAutoHide(false);
+        var requestedState = toggle.IsChecked == true;
+        if (!SetTaskbarAutoHide(requestedState))
+        {
+            RefreshTaskbarState();
+        }
     }
 
     private async void CloseWindows_Click(object sender, RoutedEventArgs e)
     {
-        await StartDelayedCloseAsync(setTaskbarAutoHide: false);
-    }
-
-    private async void TidyNow_Click(object sender, RoutedEventArgs e)
-    {
-        await StartDelayedCloseAsync(setTaskbarAutoHide: true);
+        await StartDelayedCloseAsync();
     }
 
     private void CancelPending_Click(object sender, RoutedEventArgs e)
@@ -104,17 +118,22 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         try
         {
             var isEnabled = TaskbarSettings.GetAutoHide();
-            TaskbarStateText = isEnabled ? "現在: ON" : "現在: OFF";
+            IsTaskbarAutoHideEnabled = isEnabled;
+            TaskbarAutoHideLabel = isEnabled ? "ON" : "OFF";
+            TaskbarStateText = isEnabled
+                ? "ON: タスクバーは使わないときに自動で隠れます。"
+                : "OFF: タスクバーは常に表示されます。";
             OperationText = "タスクバー自動非表示状態を更新しました。";
         }
         catch (Exception ex)
         {
+            TaskbarAutoHideLabel = "不明";
             TaskbarStateText = "現在: 取得できません";
             OperationText = $"タスクバー状態の取得に失敗しました: {ex.Message}";
         }
     }
 
-    private void SetTaskbarAutoHide(bool enabled)
+    private bool SetTaskbarAutoHide(bool enabled)
     {
         try
         {
@@ -123,16 +142,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             OperationText = enabled
                 ? "タスクバー自動非表示を ON にしました。"
                 : "タスクバー自動非表示を OFF にしました。";
+            return true;
         }
         catch (Exception ex)
         {
             OperationText = $"タスクバー設定の変更に失敗しました: {ex.Message}";
+            return false;
         }
     }
 
-    private async Task StartDelayedCloseAsync(bool setTaskbarAutoHide)
+    private async Task StartDelayedCloseAsync()
     {
-        if (!IsCloseActionAvailable)
+        if (CloseButtonVisibility != Visibility.Visible)
         {
             return;
         }
@@ -140,11 +161,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         using var cancellation = new CancellationTokenSource();
         _pendingCloseCancellation = cancellation;
         _pendingStopwatch = Stopwatch.StartNew();
-        IsCloseActionAvailable = false;
+        CloseButtonVisibility = Visibility.Collapsed;
         CancelButtonVisibility = Visibility.Visible;
-        OperationText = setTaskbarAutoHide
-            ? "2.0 秒後に自動非表示を ON にして、通常アプリを閉じます。"
-            : "2.0 秒後に通常アプリを閉じます。";
+        OperationText = "2.0 秒後にタスクバーのアプリを閉じます。";
         UpdateCountdownText();
         _countdownTimer.Start();
 
@@ -154,14 +173,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             _countdownTimer.Stop();
             PendingText = "実行中...";
 
-            if (setTaskbarAutoHide)
-            {
-                TaskbarSettings.SetAutoHide(true);
-                RefreshTaskbarState();
-            }
-
             var result = WindowCloser.CloseNormalApplicationWindows(_ownWindowHandle);
-            OperationText = $"WM_CLOSE を {result.ClosedCount} 件の通常アプリウィンドウに送信しました。";
+            OperationText = $"WM_CLOSE を {result.ClosedCount} 件のタスクバーアプリウィンドウに送信しました。";
             PendingText = "Close 操作は 2.0 秒後に実行されます。";
         }
         catch (TaskCanceledException)
@@ -178,7 +191,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             _countdownTimer.Stop();
             _pendingStopwatch = null;
             _pendingCloseCancellation = null;
-            IsCloseActionAvailable = true;
+            CloseButtonVisibility = Visibility.Visible;
             CancelButtonVisibility = Visibility.Collapsed;
         }
     }
