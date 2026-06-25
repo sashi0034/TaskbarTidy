@@ -1,0 +1,190 @@
+<Window x:Class="TaskbarTidy.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.modernwpf.com/2019"
+        ui:WindowHelper.UseModernWindowStyle="True"
+        Title="TaskbarTidy"
+        Width="620"
+        Height="520"
+        MinWidth="560"
+        MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource ApplicationPageBackgroundThemeBrush}">
+    <Window.Resources>
+        <Style x:Key="HeaderTextBlockStyle"
+               TargetType="TextBlock">
+            <Setter Property="FontSize" Value="28" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="SectionTitleTextBlockStyle"
+               TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="SectionBodyTextBlockStyle"
+               TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <ScrollViewer
+                      VerticalScrollBarVisibility="Auto">
+            <Grid Margin="28,8,28,28">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="18" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="14" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="16" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0">
+                    <TextBlock Text="Workspace tidy"
+                               Style="{StaticResource HeaderTextBlockStyle}" />
+                    <TextBlock Text="タスクバー設定と開いている通常アプリを、必要なときだけまとめて整理します。"
+                               Margin="0,6,0,0"
+                               Style="{StaticResource SectionBodyTextBlockStyle}" />
+                </StackPanel>
+
+                <Border Grid.Row="2"
+                        Padding="20"
+                        BorderThickness="1"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        CornerRadius="8">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="18" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0">
+                            <TextBlock Text="タスクバー"
+                                       Style="{StaticResource SectionTitleTextBlockStyle}" />
+                            <TextBlock Text="{Binding TaskbarStateText}"
+                                       Margin="0,5,0,0"
+                                       Style="{StaticResource SectionBodyTextBlockStyle}" />
+                        </StackPanel>
+
+                        <Button Grid.Row="0"
+                                Grid.Column="1"
+                                MinWidth="108"
+                                MinHeight="40"
+                                Padding="16,8"
+                                HorizontalContentAlignment="Center"
+                                Content="状態更新"
+                                Click="RefreshTaskbarState_Click" />
+
+                        <Grid Grid.Row="2" Grid.ColumnSpan="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0"
+                                    MinHeight="40"
+                                    Padding="16,8"
+                                    HorizontalContentAlignment="Center"
+                                    Content="自動非表示を ON"
+                                    Click="TurnAutoHideOn_Click" />
+                            <Button Grid.Column="2"
+                                    MinHeight="40"
+                                    Padding="16,8"
+                                    HorizontalContentAlignment="Center"
+                                    Content="自動非表示を OFF"
+                                    Click="TurnAutoHideOff_Click" />
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="4"
+                        Padding="20"
+                        BorderThickness="1"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        CornerRadius="8">
+                    <StackPanel>
+                        <TextBlock Text="ウィンドウ整理"
+                                   Style="{StaticResource SectionTitleTextBlockStyle}" />
+                        <TextBlock Text="強制終了せず、通常アプリウィンドウに WM_CLOSE だけを送ります。"
+                                   Margin="0,5,0,16"
+                                   Style="{StaticResource SectionBodyTextBlockStyle}" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0"
+                                    MinHeight="40"
+                                    Padding="16,8"
+                                    HorizontalContentAlignment="Center"
+                                    Content="通常アプリを閉じる"
+                                    IsEnabled="{Binding IsCloseActionAvailable}"
+                                    Click="CloseWindows_Click" />
+                            <Button Grid.Column="2"
+                                    MinHeight="40"
+                                    Padding="16,8"
+                                    HorizontalContentAlignment="Center"
+                                    Content="ワンクリック整理"
+                                    IsEnabled="{Binding IsCloseActionAvailable}"
+                                    Click="TidyNow_Click" />
+                        </Grid>
+
+                        <Grid Margin="0,16,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0"
+                                    MinHeight="36"
+                                    Padding="12,8"
+                                    Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6">
+                                <TextBlock Text="{Binding PendingText}"
+                                           VerticalAlignment="Center"
+                                           Style="{StaticResource SectionBodyTextBlockStyle}" />
+                            </Border>
+                            <Button Grid.Column="2"
+                                    MinWidth="96"
+                                    MinHeight="40"
+                                    Padding="16,8"
+                                    HorizontalContentAlignment="Center"
+                                    Content="キャンセル"
+                                    Visibility="{Binding CancelButtonVisibility}"
+                                    Click="CancelPending_Click" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Row="6"
+                        Padding="14,12"
+                        BorderThickness="1"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                        Background="{DynamicResource ControlFillColorDefaultBrush}"
+                        CornerRadius="8">
+                    <TextBlock Text="{Binding OperationText}"
+                               Style="{StaticResource SectionBodyTextBlockStyle}" />
+                </Border>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</Window>
